@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IAW // Tests</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #141414;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #00d4aa;
+    --accent2: #0099ff;
+    --wrong: #ff4d6d;
+    --correct: #00d4aa;
+    --partial: #ffaa00;
+    --text: #e8e8e8;
+    --text-dim: #888;
+    --text-dimmer: #555;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* HEADER */
+  .header {
+    width: 100%;
+    max-width: 820px;
+    padding: 28px 24px 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .header h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .header span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* MAIN CONTAINER */
+  .container {
+    width: 100%;
+    max-width: 820px;
+    padding: 24px 24px 60px;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* MODULE SELECTION */
+  .module-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .module-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .module-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .module-card:hover { border-color: var(--accent); background: var(--surface2); }
+  .module-card:hover::before { opacity: 1; }
+  .module-card.selected { border-color: var(--accent); background: var(--surface2); }
+  .module-card.selected::before { opacity: 1; }
+  .module-card .mod-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .module-card .mod-name {
+    font-size: 0.82rem;
+    color: var(--text);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .module-card .mod-count {
+    font-size: 0.7rem;
+    color: var(--text-dimmer);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .menu-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* BUTTONS */
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--text-dim); color: var(--text); }
+  .btn-danger {
+    background: transparent;
+    color: var(--wrong);
+    border: 1px solid var(--wrong);
+  }
+  .btn-danger:hover { background: var(--wrong); color: #fff; }
+
+  /* QUIZ SCREEN */
+  .quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .quiz-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dimmer);
+  }
+  .quiz-meta .mod-tag {
+    color: var(--accent2);
+    margin-right: 8px;
+  }
+  .score-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+  .score-display .score-val {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .question-type-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-bottom: 12px;
+    background: rgba(0,153,255,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(0,153,255,0.2);
+  }
+  .question-text {
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+
+  /* OPTIONS */
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .option-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.12s;
+    background: var(--surface2);
+    user-select: none;
+  }
+  .option-item:hover:not(.disabled) { border-color: var(--accent2); background: rgba(0,153,255,0.05); }
+  .option-item.selected:not(.disabled) { border-color: var(--accent2); background: rgba(0,153,255,0.08); }
+  .option-item.correct { border-color: var(--correct); background: rgba(0,212,170,0.08); }
+  .option-item.wrong { border-color: var(--wrong); background: rgba(255,77,109,0.08); }
+  .option-item.disabled { cursor: default; }
+  .option-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dimmer);
+    min-width: 16px;
+    padding-top: 1px;
+    flex-shrink: 0;
+  }
+  .option-text { font-size: 0.86rem; line-height: 1.45; }
+
+  /* FILL IN THE BLANK */
+  .fill-container { display: flex; flex-direction: column; gap: 10px; }
+  .fill-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .fill-input:focus { border-color: var(--accent2); }
+  .fill-input.correct { border-color: var(--correct); background: rgba(0,212,170,0.08); }
+  .fill-input.wrong { border-color: var(--wrong); background: rgba(255,77,109,0.08); }
+
+  /* MATCHING */
+  .match-grid { display: flex; flex-direction: column; gap: 8px; }
+  .match-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .match-left {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .match-arrow { color: var(--text-dimmer); font-size: 0.8rem; flex-shrink: 0; }
+  .match-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-size: 0.82rem;
+    outline: none;
+    cursor: pointer;
+    width: 100%;
+    transition: border-color 0.15s;
+  }
+  .match-select:focus { border-color: var(--accent2); }
+  .match-select.correct { border-color: var(--correct); background: rgba(0,212,170,0.08); }
+  .match-select.wrong { border-color: var(--wrong); background: rgba(255,77,109,0.08); }
+
+  /* ORDER */
+  .order-list { display: flex; flex-direction: column; gap: 6px; }
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  .order-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    min-width: 20px;
+    flex-shrink: 0;
+  }
+  .order-text { font-size: 0.82rem; line-height: 1.3; }
+
+  /* FEEDBACK */
+  .feedback-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback-box.show { display: block; }
+  .feedback-box.correct-fb { background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.25); color: var(--correct); }
+  .feedback-box.wrong-fb { background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.25); color: #ff8099; }
+  .feedback-box.partial-fb { background: rgba(255,170,0,0.1); border: 1px solid rgba(255,170,0,0.25); color: var(--partial); }
+  .feedback-label { font-weight: 700; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase; }
+  .feedback-answer { color: var(--text-dim); margin-top: 6px; font-size: 0.8rem; }
+
+  /* QUIZ ACTIONS */
+  .quiz-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+  /* RESULTS SCREEN */
+  .results-header {
+    text-align: center;
+    padding: 32px 0 24px;
+  }
+  .results-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .results-label { font-size: 0.8rem; color: var(--text-dimmer); margin-top: 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .results-stats {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; }
+  .stat-val.c { color: var(--correct); }
+  .stat-val.w { color: var(--wrong); }
+  .stat-val.p { color: var(--partial); }
+  .stat-lbl { font-size: 0.7rem; color: var(--text-dimmer); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  .results-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+
+  .incorrect-review {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+  }
+  .review-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dimmer);
+    margin-bottom: 14px;
+  }
+  .review-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--wrong);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .review-item .ri-q { font-size: 0.82rem; color: var(--text); margin-bottom: 8px; line-height: 1.45; }
+  .review-item .ri-a { font-size: 0.78rem; color: var(--correct); font-family: 'JetBrains Mono', monospace; }
+  .review-item .ri-label { font-size: 0.65rem; color: var(--text-dimmer); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dimmer);
+    margin-bottom: 14px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 560px) {
+    .module-grid { grid-template-columns: 1fr; }
+    .match-row { grid-template-columns: 1fr; }
+    .match-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>IAW // Tests</h1>
+  <span>Implantación de Aplicaciones Web</span>
+</div>
+
+<div class="container">
+
+  <!-- MENU -->
+  <div id="screen-menu" class="screen active">
+    <p class="section-title">Seleccionar módulo</p>
+    <div class="module-grid" id="moduleGrid"></div>
+    <div class="menu-actions">
+      <button class="btn btn-primary" id="btnStart" disabled onclick="startQuiz()">Comenzar test</button>
+      <button class="btn btn-secondary" onclick="selectAll()">Todos los módulos</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-topbar">
+      <div class="quiz-meta">
+        <span class="mod-tag" id="qModTag"></span>
+        <span id="qCounter"></span>
+      </div>
+      <div class="score-display">Aciertos: <span class="score-val" id="liveScore">0</span></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div id="questionArea"></div>
+    <div class="quiz-actions" style="margin-top:14px;">
+      <button class="btn btn-secondary" onclick="skipQuestion()">Saltar</button>
+      <button class="btn btn-primary" id="btnCheck" onclick="checkAnswer()">Comprobar</button>
+      <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()" style="display:none">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results" class="screen">
+    <div class="results-header">
+      <div class="results-score" id="finalPct">0%</div>
+      <div class="results-label" id="resultsLabel">Resultado final</div>
+      <div class="results-label" id="resultsSubLabel" style="margin-top:8px; text-transform:none; letter-spacing:0; font-size:0.82rem;"></div>
+      <div class="results-stats">
+        <div class="stat"><div class="stat-val c" id="rCorrect">0</div><div class="stat-lbl">Correctas</div></div>
+        <div class="stat"><div class="stat-val p" id="rPartial">0</div><div class="stat-lbl">Parciales</div></div>
+        <div class="stat"><div class="stat-val w" id="rWrong">0</div><div class="stat-lbl">Incorrectas</div></div>
+        <div class="stat"><div class="stat-val" id="rTotal" style="color:var(--text-dim)">0</div><div class="stat-lbl">Total</div></div>
+      </div>
+    </div>
+    <div class="results-actions">
+      <button class="btn btn-primary" onclick="retryQuiz()">Reintentar</button>
+      <button class="btn btn-secondary" id="btnRetryWrong" onclick="startIncorrectReview()" style="display:none">Repasar falladas</button>
+      <button class="btn btn-secondary" onclick="goMenu()">Menú principal</button>
+    </div>
+    <div class="incorrect-review" id="incorrectReview"></div>
+  </div>
+
+</div>
+
+<script>
+// ==================== QUESTION BANK ====================
+const MODULES = [
+  {
+    code: "IAW01",
+    name: "Servidores Web y Entorno de Instalación",
+    questions: [
+      {
+        type: "tf",
+        q: "PHP y phpMyAdmin son los únicos módulos que se pueden añadir a un servidor web.",
+        answer: false,
+        explanation: "Existen muchos otros módulos que se pueden añadir a un servidor web."
+      },
+      {
+        type: "mc",
+        q: "MySQL:",
+        options: [
+          "Funciona sólo si está instalado en una aplicación integrada.",
+          "Necesita un servicio web para funcionar correctamente.",
+          "Sólo funciona en un ordenador que tenga instalado PHP.",
+          "Es un SGBD que facilita un acceso rápido a bases de datos."
+        ],
+        answer: [3],
+        explanation: "MySQL es un SGBD (Sistema Gestor de Bases de Datos) que facilita un acceso rápido a bases de datos."
+      },
+      {
+        type: "mcm",
+        q: "Los entornos de instalación integrada:",
+        options: [
+          "Son útiles para tener rápidamente un entorno donde realizar pruebas.",
+          "Proporcionan en un único paquete las utilidades necesarias para ejecutar un servidor web básico.",
+          "Sólo funcionan bajo sistema operativo MS Windows.",
+          "No necesitan cumplir la norma de que sólo puede haber un servidor web corriendo."
+        ],
+        answer: [0, 1],
+        explanation: "Son útiles para pruebas rápidas y proporcionan en un único paquete las utilidades necesarias."
+      },
+      {
+        type: "tf",
+        q: "Documentar la instalación de un servidor web no es un aspecto relevante, ya que es fácilmente reinstalable sobre todo bajo GNU/Linux.",
+        answer: false,
+        explanation: "Documentar la instalación es importante independientemente de la facilidad de reinstalación."
+      },
+      {
+        type: "fill",
+        q: "Otro aspecto importante a tener en cuenta es que las características del servidor sean ________ con los programas que vamos a instalar.",
+        answer: "COMPATIBLES",
+        explanation: "Las características del servidor deben ser COMPATIBLES con los programas a instalar."
+      },
+      {
+        type: "mcm",
+        q: "Selecciona las opciones falsas:",
+        options: [
+          "Si el fichero pedido contiene código PHP, el servidor lo traduce a HTML usando un intérprete especial.",
+          "Un fichero con HTML no puede tener código de otro lenguaje en él.",
+          "PHP se traduce en el navegador al igual que Javascript.",
+          "Si no encuentra la página solicitada, el servidor devuelve un mensaje de error."
+        ],
+        answer: [1, 2],
+        explanation: "Un fichero HTML sí puede contener código de otros lenguajes, y PHP se interpreta en el servidor, no en el navegador."
+      },
+      {
+        type: "tf",
+        q: "Todo el código del sitio web se interpreta o ejecuta en el servidor.",
+        answer: false,
+        explanation: "Algunos lenguajes como JavaScript se ejecutan en el cliente (navegador)."
+      },
+      {
+        type: "tf",
+        q: "Tener instalado un SGBD junto con el servidor web facilita la interacción del sitio web con los usuarios del mismo.",
+        answer: true,
+        explanation: "Un SGBD junto al servidor web facilita la gestión de datos y la interacción con usuarios."
+      },
+      {
+        type: "match",
+        q: "Empareja cada elemento con su función:",
+        pairs: [
+          { left: "Hace que se visualice la página web.", right: "Navegador web." },
+          { left: "Se interpreta en el lado del servidor.", right: "PHP." },
+          { left: "Se interpreta en el lado del cliente.", right: "Javascript." },
+          { left: "Proporciona una interfaz más amigable para acceder a las bases de datos.", right: "phpMyAdmin." },
+          { left: "Sistema Gestor de Bases de Datos.", right: "MySQL." },
+          { left: "Localiza el fichero pedido.", right: "Servidor web." }
+        ]
+      },
+      {
+        type: "tf",
+        q: "Con servidor web se suele hacer referencia tanto al servicio que se proporciona como a la máquina que lo proporciona.",
+        answer: true,
+        explanation: "El término 'servidor web' puede referirse tanto al software (servicio) como al hardware (máquina)."
+      },
+      {
+        type: "tf",
+        q: "En un instante dado en un equipo solamente puede ejecutarse un servidor web o de bases de datos.",
+        answer: false,
+        explanation: "En un equipo pueden ejecutarse varios servidores web o de bases de datos simultáneamente (en distintos puertos)."
+      },
+      {
+        type: "fill",
+        q: "Utilizando ________ podemos alojar varios sitios web en un único servidor web.",
+        answer: "hosts virtuales",
+        explanation: "Los hosts virtuales permiten alojar múltiples sitios web en un único servidor."
+      },
+      {
+        type: "tf",
+        q: "PhpMyAdmin no necesita que tengamos instalado PHP en nuestro servidor para funcionar correctamente.",
+        answer: false,
+        explanation: "phpMyAdmin es una aplicación PHP, por lo que requiere PHP instalado para funcionar."
+      },
+      {
+        type: "order",
+        q: "Ordena los pasos que sigue el sistema para mostrar una página web:",
+        items: [
+          { text: "Petición de la página.", order: 1 },
+          { text: "El servidor localiza la página solicitada.", order: 2 },
+          { text: "El servidor envía el documento HTML.", order: 3 },
+          { text: "El documento es interpretado y mostrado.", order: 4 }
+        ]
+      },
+      {
+        type: "tf",
+        q: "Todos los lenguajes de script del lado de servidor son multiplataforma.",
+        answer: false,
+        explanation: "No todos son multiplataforma; por ejemplo, ASP.Net está principalmente ligado a Windows."
+      },
+      {
+        type: "mc",
+        q: "El servidor web se encarga de:",
+        options: [
+          "Gestionar la base de datos de la cual muestra información la página web que tenemos alojada.",
+          "Incorporar un lenguaje de programación en el cliente, que permite dinamizar las web alojadas en él.",
+          "Servir a los equipos clientes que solicitan las web que están almacenadas en el equipo.",
+          "Programar las páginas web."
+        ],
+        answer: [2],
+        explanation: "El servidor web sirve a los equipos clientes que solicitan las páginas almacenadas en él."
+      },
+      {
+        type: "mcm",
+        q: "Selecciona las ventajas de usar lenguajes del lado del servidor:",
+        options: [
+          "Actualizar datos en la base de datos de una aplicación web.",
+          "Proporciona estructuras de programación avanzadas.",
+          "Hacen que la información que visualiza el usuario sea la que él quiere.",
+          "El servidor sirve los documentos más rápidamente."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Los lenguajes de servidor permiten actualizar la BD, ofrecen estructuras de programación avanzadas y personalizan la información mostrada."
+      },
+      {
+        type: "mcm",
+        q: "Selecciona las opciones verdaderas sobre la instalación de servicios:",
+        options: [
+          "Es importante que no esté corriendo un servicio igual al que estamos instalando.",
+          "Las características del hardware del servidor no son relevantes.",
+          "Si el disco está comprimido es necesario descomprimirlo antes de instalar el servicio.",
+          "En un sistema GNU/Linux es importante desfragmentar el disco duro."
+        ],
+        answer: [0, 2],
+        explanation: "No debe haber un servicio igual ya corriendo, y si el disco está comprimido hay que descomprimirlo."
+      },
+      {
+        type: "tf",
+        q: "Apache es el único servidor web de código libre.",
+        answer: false,
+        explanation: "Existen otros servidores web de código libre como Nginx, Lighttpd, etc."
+      },
+      {
+        type: "mcm",
+        q: "Apache:",
+        options: [
+          "Permite acceder a su código fuente libremente.",
+          "Solo se ejecuta con sistemas operativos GNU/Linux.",
+          "Es modular, multiplataforma y gratuito.",
+          "No es modular, pero sí es multiplataforma."
+        ],
+        answer: [0, 2],
+        explanation: "Apache es open source (código libre), modular, multiplataforma y gratuito."
+      }
+    ]
+  },
+  {
+    code: "IAW02",
+    name: "Licencias, CMS y Tipos de Contenido",
+    questions: [
+      {
+        type: "match",
+        q: "Asocia cada licencia con su característica:",
+        pairs: [
+          { left: "Creative Commons", right: "El autor se reserva algunos derechos." },
+          { left: "Copyleft", right: "Libre distribución de copias y versiones." },
+          { left: "Copyright", right: "El autor se reserva todos los derechos." }
+        ]
+      },
+      {
+        type: "mc",
+        q: "Siempre que se conozca la autoría de una obra:",
+        options: [
+          "No importa si modifico, al menos, el 30% de la obra.",
+          "Se dice el autor cuando te pregunten.",
+          "Se indica según el uso que se haga de esa obra.",
+          "Se debe indicar."
+        ],
+        answer: [3],
+        explanation: "Siempre que se conozca la autoría de una obra se debe indicar."
+      },
+      {
+        type: "tf",
+        q: "\"Todos los Derechos Reservados. Prohibida la reproducción total o parcial de esta obra, por cualquier medio, sin la autorización del autor/editor.\" Es una licencia permisiva.",
+        answer: false,
+        explanation: "Esa frase describe una licencia restrictiva (copyright), no permisiva."
+      },
+      {
+        type: "fill",
+        q: "El respeto por los ________ significa que una persona no puede adjudicarse la autoría de una obra que no ha creado.",
+        answer: "derechos morales",
+        explanation: "Los derechos morales protegen la autoría de una obra."
+      },
+      {
+        type: "mcm",
+        q: "Marca las opciones correctas. Los derechos sobre los que puede actuar una licencia:",
+        options: [
+          "Sólo distribución en formato digital.",
+          "Recoge la traducción y adaptación.",
+          "Ni se crean ni se destruyen, sólo se transmiten.",
+          "Refleja la Copia y reproducción."
+        ],
+        answer: [1, 3],
+        explanation: "Una licencia puede cubrir la traducción/adaptación y la copia/reproducción."
+      },
+      {
+        type: "mc",
+        q: "Las conversaciones están anidadas en:",
+        options: [
+          "Un blog.",
+          "Cualquier CMS con módulo de chat incorporado.",
+          "Un foro.",
+          "Una wiki."
+        ],
+        answer: [2],
+        explanation: "Los foros son los espacios donde las conversaciones se estructuran de forma anidada (hilos)."
+      },
+      {
+        type: "mc",
+        q: "En una wiki:",
+        options: [
+          "No existe la posibilidad de colaborar en los contenidos.",
+          "El conjunto de páginas está interconectado por enlaces y permite búsquedas temáticas.",
+          "Da igual si los enlaces se rompen, porque tenemos una BD.",
+          "Sería bueno que tuviese implementado un historial de cambios."
+        ],
+        answer: [1],
+        explanation: "En una wiki el conjunto de páginas está interconectado por enlaces y permite búsquedas temáticas."
+      },
+      {
+        type: "mc",
+        q: "Para evitar las vulnerabilidades peligrosas, y mantener las funcionalidades activas y en condiciones:",
+        options: [
+          "Controlo el acceso de los usuarios.",
+          "No instalo el módulo de correo dentro del gestor de contenidos.",
+          "Instalo un antivirus con función antispam.",
+          "Hago lo posible por mantener el CMS actualizado."
+        ],
+        answer: [3],
+        explanation: "Mantener el CMS actualizado es la medida más importante para evitar vulnerabilidades."
+      },
+      {
+        type: "mcm",
+        q: "La licencia Copyleft:",
+        options: [
+          "Se suele utilizar en la distribución de software.",
+          "Recoge que el autor se reserva todos los derechos.",
+          "Permite la libre distribución de copias y modificaciones.",
+          "Hace que se mantengan los mismos derechos en las obras derivadas."
+        ],
+        answer: [0, 2, 3],
+        explanation: "Copyleft se usa en software, permite distribución libre y garantiza los mismos derechos en obras derivadas."
+      },
+      {
+        type: "mc",
+        q: "Las licencias existentes hoy en día son:",
+        options: [
+          "Copyright, Copyleft y Creative Commons.",
+          "Copyright.",
+          "Las que permite la Sociedad de Autores.",
+          "Copyright y Creative Commons."
+        ],
+        answer: [0],
+        explanation: "Las tres grandes categorías de licencias son Copyright, Copyleft y Creative Commons."
+      },
+      {
+        type: "mc",
+        q: "La licencia recoge la voluntad del autor sobre:",
+        options: [
+          "Su capacidad de expresarse libremente.",
+          "Los límites sobre el uso de su obra por terceras personas.",
+          "La distribución de su obra pero sólo si son libros.",
+          "Su deseo de enriquecerse con su obra."
+        ],
+        answer: [1],
+        explanation: "La licencia establece los límites sobre cómo terceras personas pueden usar la obra."
+      },
+      {
+        type: "tf",
+        q: "El front-end es la parte que se encarga de gestionar el back-end, que es la parte accesible a los usuarios.",
+        answer: false,
+        explanation: "Es al revés: el front-end es la parte accesible a los usuarios, y el back-end es la parte de gestión/administración."
+      },
+      {
+        type: "mcm",
+        q: "Marca las opciones correctas. Un sistema gestor de contenidos, o CMS...",
+        options: [
+          "Controla una base de datos, por lo menos.",
+          "Se accede a través del navegador web.",
+          "Almacena contenido de un sitio web.",
+          "Se ejecuta exclusivamente en una máquina local."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Un CMS controla al menos una BD, se accede via navegador web y almacena contenido del sitio."
+      },
+      {
+        type: "match",
+        q: "Asocia cada tipo de licencia Creative Commons con su característica:",
+        pairs: [
+          { left: "Reconocimiento", right: "Permite todo siempre que se cite al autor original." },
+          { left: "Misma licencia", right: "Permite la distribución bajo la misma licencia usada." },
+          { left: "No comercial", right: "Permite todo siempre que no se haga uso comercial." },
+          { left: "No derivadas", right: "El autor se reserva algunos derechos." }
+        ]
+      },
+      {
+        type: "fill",
+        q: "Es aconsejable emplear un usuario con los ________ estrictamente necesarios para realizar las peticiones a la base de datos.",
+        answer: "permisos",
+        explanation: "Principio de mínimo privilegio: usar solo los permisos estrictamente necesarios."
+      },
+      {
+        type: "fill",
+        q: "Los foros son sitios web utilizados para compartir opiniones y comentarios en torno a un mismo ________.",
+        answer: "interés",
+        explanation: "Los foros agrupan conversaciones en torno a un mismo tema o interés."
+      },
+      {
+        type: "mc",
+        q: "Un gestor de contenidos consta, básicamente, de:",
+        options: [
+          "Imágenes, enlaces y textos.",
+          "Back-end y Front-end.",
+          "Dependiendo del tipo de gestor consta de unas cosas u otras.",
+          "Menús."
+        ],
+        answer: [1],
+        explanation: "Un CMS consta básicamente de Back-end (administración) y Front-end (parte pública)."
+      },
+      {
+        type: "mcm",
+        q: "Señala las ventajas de usar un CMS:",
+        options: [
+          "Facilita realizar copias de otros sitios web.",
+          "Facilita que los usuarios colaboren realizando el mismo trabajo.",
+          "Simplifica el proceso de realizar copias de seguridad.",
+          "Favorece que los usuarios adquieran conocimientos sobre tecnologías web."
+        ],
+        answer: [1, 2],
+        explanation: "Un CMS facilita la colaboración entre usuarios y simplifica las copias de seguridad."
+      },
+      {
+        type: "tf",
+        q: "La forma de indicar los términos de la Licencia de Uso es a través de un texto que resuma lo que se puede hacer con ella.",
+        answer: true,
+        explanation: "Los términos de una licencia se expresan habitualmente mediante un texto resumen."
+      },
+      {
+        type: "match",
+        q: "Asocia cada contenido con su tipo:",
+        pairs: [
+          { left: "Fotos y dibujos", right: "Gráfico." },
+          { left: "Videos y podcasts", right: "Multimedia." },
+          { left: "Noticias", right: "Textos." }
+        ]
+      }
+    ]
+  },
+  {
+    code: "IAW03",
+    name: "Administración y Gestión del CMS",
+    questions: [
+      {
+        type: "fill",
+        q: "La opción de realizar backups se encuentra en el back-end o desde los ________ de administración.",
+        answer: "menús",
+        explanation: "Los backups se realizan desde los menús de administración del back-end."
+      },
+      {
+        type: "fill",
+        q: "Es importante que los módulos que se quieren añadir sean apropiados para la ________ del CMS que tenemos en funcionamiento.",
+        answer: "versión",
+        explanation: "Los módulos deben ser compatibles con la versión del CMS instalado."
+      },
+      {
+        type: "tf",
+        q: "Las tareas de administración pueden estar repartidas entre varias personas en sitios web grandes.",
+        answer: true,
+        explanation: "En sitios web grandes es habitual distribuir las tareas de administración entre varios usuarios."
+      },
+      {
+        type: "mcm",
+        q: "A la hora de modificar el fichero CSS:",
+        options: [
+          "Es una opción poco recomendable.",
+          "Es recomendable comentar las líneas con valores y buscar entre las opciones que nos hemos descargado junto con el CMS.",
+          "Una vez que hayamos acabado, eliminamos las líneas de comentarios.",
+          "No hay problema en modificar el fichero, por lo que no es necesario guardar una copia."
+        ],
+        answer: [1, 2],
+        explanation: "Se deben comentar las líneas modificadas y eliminar esos comentarios al finalizar."
+      },
+      {
+        type: "mcm",
+        q: "Escoge las afirmaciones correctas sobre usuarios anónimos:",
+        options: [
+          "Es aconsejable tener deshabilitado al usuario anónimo.",
+          "Los usuarios anónimos tienen acceso a contenidos restringidos.",
+          "Es irrelevante permitir el acceso a los usuarios anónimos.",
+          "Un usuario registrado como anónimo puede leer contenidos que un usuario invitado no puede ver."
+        ],
+        answer: [0, 3],
+        explanation: "Es aconsejable deshabilitar el usuario anónimo; un anónimo registrado puede ver más que un invitado."
+      },
+      {
+        type: "tf",
+        q: "Sin necesidad de ser diseñadores gráficos podemos modificar el aspecto de nuestro CMS.",
+        answer: true,
+        explanation: "Los CMS permiten modificar el aspecto visual sin conocimientos de diseño gráfico, gracias a temas y plantillas."
+      },
+      {
+        type: "mcm",
+        q: "Los ficheros log:",
+        options: [
+          "Son accesibles por cualquier usuario del sistema.",
+          "No tienen tanta utilidad como los ficheros log de un servidor.",
+          "Guardan información sobre las acciones de los usuarios.",
+          "Es aconsejable habilitarlos en un directorio no accesible a cualquier usuario."
+        ],
+        answer: [2, 3],
+        explanation: "Los logs guardan acciones de usuarios y deben estar en un directorio protegido."
+      },
+      {
+        type: "mc",
+        q: "Selecciona la opción verdadera sobre la instalación de módulos:",
+        options: [
+          "Los módulos sólo son programados por el equipo oficial del CMS.",
+          "Si vas a instalar un módulo es preciso hacerlo desde la página oficial o una de confianza.",
+          "La experiencia demuestra que no merece la pena instalar módulos complementarios.",
+          "No pueden ocurrir errores a la hora instalar un módulo."
+        ],
+        answer: [1],
+        explanation: "Solo instalar módulos desde fuentes oficiales o de confianza para evitar riesgos de seguridad."
+      },
+      {
+        type: "match",
+        q: "Asocia el tipo de copia de seguridad con su acción:",
+        pairs: [
+          { left: "Total", right: "Copia todos los archivos seleccionados." },
+          { left: "Incremental", right: "Copia sólo los archivos modificados desde la última copia." },
+          { left: "Diferencial", right: "Copia sólo los archivos modificados desde la última copia total." }
+        ]
+      },
+      {
+        type: "mcm",
+        q: "Para modificar el tema por defecto, podemos:",
+        options: [
+          "Buscar entre las opciones que nos hemos descargado junto con el CMS.",
+          "No interesa hacerlo, porque es una tarea larga y penosa que no agradecen los usuarios.",
+          "Descargar otro que nos gusta más desde la web.",
+          "Modificar el fichero CSS del tema actual."
+        ],
+        answer: [0, 2, 3],
+        explanation: "Podemos cambiar el tema usando las opciones del CMS, descargando uno nuevo o modificando el CSS."
+      },
+      {
+        type: "mc",
+        q: "A la hora de realizar una copia de seguridad:",
+        options: [
+          "Guardamos sólo la estructura de la base de datos exportándola.",
+          "Guardamos todos los datos: los del directorio y los de la base de datos.",
+          "Almacenamos sólo el directorio de datos.",
+          "Exportamos la base de datos completa, estructura y datos, y el directorio de datos."
+        ],
+        answer: [3],
+        explanation: "Una copia completa incluye la BD (estructura + datos) y el directorio de datos."
+      },
+      {
+        type: "fill",
+        q: "Es importante que los ficheros log no estén en el ________ del servidor web.",
+        answer: "documentroot",
+        explanation: "Los ficheros log no deben estar en el documentroot para que no sean accesibles públicamente."
+      },
+      {
+        type: "fill",
+        q: "El cambio de plantillas se realiza también desde el ________ de forma análoga a como se realiza el cambio de temas en el CMS.",
+        answer: "back-end",
+        explanation: "El cambio de plantillas se gestiona desde el back-end del CMS."
+      },
+      {
+        type: "mcm",
+        q: "El plan de copias depende de:",
+        options: [
+          "El número de usuarios que hay conectados.",
+          "La experiencia demuestra que no merece la pena hacerlas.",
+          "El tiempo que tarda en realizarse la copia.",
+          "La cantidad de datos a copiar."
+        ],
+        answer: [2, 3],
+        explanation: "El plan de copias depende de la cantidad de datos y el tiempo necesario para realizarlas."
+      },
+      {
+        type: "tf",
+        q: "Los ficheros log se emplean para dar de alta a los usuarios.",
+        answer: false,
+        explanation: "Los ficheros log registran acciones e incidencias; no sirven para dar de alta usuarios."
+      },
+      {
+        type: "mcm",
+        q: "A la hora de instalar un módulo nuevo:",
+        options: [
+          "Hay que fijarse para qué versión del CMS funciona el módulo.",
+          "Interesa hacer un backup antes de instalarlo en real.",
+          "Conviene haber hecho pruebas antes de instalarlo en el sitio real.",
+          "No afecta la cantidad de tiempo que me tome en instalarlo."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Verificar versión compatible, hacer backup previo y probar antes de instalar en producción."
+      },
+      {
+        type: "fill",
+        q: "Uno de los usuarios más importantes dentro del sistema es aquel que posee los permisos globales de ________, y que se encarga de la gestión total del gestor.",
+        answer: "administración",
+        explanation: "El usuario administrador posee permisos globales y gestiona todo el CMS."
+      },
+      {
+        type: "mc",
+        q: "La sindicación de contenidos precisa:",
+        options: [
+          "XML o cualquiera soportado por HTTP.",
+          "Tecnologías web de servidor, como PHP o ASP.",
+          "No requiere de ninguna tecnología en especial.",
+          "Obligatoriamente HTML."
+        ],
+        answer: [0],
+        explanation: "La sindicación de contenidos (RSS/Atom) usa XML u otros formatos soportados por HTTP."
+      },
+      {
+        type: "tf",
+        q: "Al actualizar el CMS es seguro que funcionarán todos los módulos que teníamos instalados en la versión anterior.",
+        answer: false,
+        explanation: "Al actualizar el CMS, algunos módulos pueden volverse incompatibles con la nueva versión."
+      },
+      {
+        type: "fill",
+        q: "En los gestores de contenidos los permisos de un grupo ________ los de los grupos inferiores.",
+        answer: "incluyen",
+        explanation: "Los permisos de un grupo incluyen (no sobreescriben) los de los grupos inferiores en la jerarquía."
+      }
+    ]
+  },
+  {
+    code: "IAW04",
+    name: "Aplicaciones Web 2.0 y Suites Ofimáticas Online",
+    questions: [
+      {
+        type: "mcm",
+        q: "Las aplicaciones básicas que ofrece cualquier suite ofimática on-line son:",
+        options: [
+          "Procesador de textos.",
+          "Sistema gestor de bases de datos.",
+          "Hoja de cálculo.",
+          "Software de presentaciones."
+        ],
+        answer: [0, 2, 3],
+        explanation: "Las suites ofimáticas online básicas incluyen procesador de textos, hoja de cálculo y software de presentaciones."
+      },
+      {
+        type: "tf",
+        q: "El sistema operativo adecuado para trabajar con Google Docs usando el navegador Safari es MAC OSX 10.4.",
+        answer: true,
+        explanation: "MAC OSX 10.4 con Safari es compatible para trabajar con Google Docs."
+      },
+      {
+        type: "mcm",
+        q: "Marcar las características principales de Web 2.0:",
+        options: [
+          "Permite la actualización de todos los componentes de la misma en un solo paso.",
+          "Protagonismo de usuarios.",
+          "Ejecución de las aplicaciones en la nube.",
+          "Webs muy interactivas."
+        ],
+        answer: [1, 2, 3],
+        explanation: "Web 2.0 se caracteriza por el protagonismo del usuario, aplicaciones en la nube y alta interactividad."
+      },
+      {
+        type: "tf",
+        q: "Para poder compartir documentos con otros usuarios es necesario haberlos dado de alta previamente en nuestro espacio.",
+        answer: false,
+        explanation: "Se puede compartir documentos con usuarios externos sin necesidad de haberlos dado de alta."
+      },
+      {
+        type: "match",
+        q: "Asocia cada aplicación on-line con su funcionalidad:",
+        pairs: [
+          { left: "Aviary", right: "Editor de fotografía y gráficos." },
+          { left: "Office Live Workspace", right: "Almacenamiento y colaboración vinculado a Office 2007." },
+          { left: "Sumo", right: "Editor gráfico." },
+          { left: "SkyDrive", right: "Almacenamiento." }
+        ]
+      },
+      {
+        type: "match",
+        q: "En ThinkFree, asocia cada tipo de usuario con las operaciones que puede realizar:",
+        pairs: [
+          { left: "Member", right: "Leer todos los contenidos del proyecto y añadir nuevos contenidos." },
+          { left: "Owner", right: "Elimina el proyecto." },
+          { left: "Administrator", right: "Además de modificar y eliminar todos los contenidos del proyecto puede finalizar el proyecto." },
+          { left: "Manager", right: "Modifica y elimina todos los contenidos del proyecto, excepto la configuración y propiedades." }
+        ]
+      },
+      {
+        type: "tf",
+        q: "Desde la aparición de Web 2.0 ningún sitio de la Web tiene un perfil 1.0.",
+        answer: false,
+        explanation: "Siguen existiendo sitios web con perfil 1.0 (estáticos, sin interactividad)."
+      },
+      {
+        type: "mc",
+        q: "Las suites ofimáticas que soportan Office 2007, aunque sea solo el formato docx son:",
+        options: [
+          "Google Docs y ThinkFree.",
+          "Google Docs y Zoho.",
+          "Google Docs, ThinkFree y Zoho.",
+          "ThinkFree y Zoho."
+        ],
+        answer: [3],
+        explanation: "ThinkFree y Zoho soportan el formato docx de Office 2007."
+      },
+      {
+        type: "mcm",
+        q: "Para trabajar con ThinkFree hay que:",
+        options: [
+          "Habilitar las cookies del navegador.",
+          "Instalar el JRE de Java.",
+          "Habilitar Javascript en el navegador.",
+          "Habilitar la ejecución de complementos."
+        ],
+        answer: [0, 1, 2],
+        explanation: "ThinkFree requiere cookies habilitadas, JRE de Java instalado y Javascript habilitado."
+      },
+      {
+        type: "fill",
+        q: "Las aplicaciones que tienen diferentes características y pueden comunicarse entre sí se llaman aplicaciones ________.",
+        answer: "heterogéneas",
+        explanation: "Las aplicaciones con distintas características que se comunican entre sí son aplicaciones heterogéneas."
+      },
+      {
+        type: "mcm",
+        q: "Al compartir documentos en Zoho Docs las opciones que podemos escoger son:",
+        options: [
+          "Compartir con un grupo de usuarios ya definido.",
+          "Compartir en privado.",
+          "Compartir en un espacio de trabajo creado previamente.",
+          "Publicar."
+        ],
+        answer: [0, 1, 2],
+        explanation: "En Zoho Docs se puede compartir en privado, con un grupo definido o en un espacio de trabajo."
+      },
+      {
+        type: "mcm",
+        q: "Para trabajar con cualquiera de las suites ofimáticas (requisito general) hay que:",
+        options: [
+          "Instalar el JRE de Java.",
+          "Habilitar las cookies del navegador.",
+          "Habilitar la ejecución de complementos.",
+          "Habilitar Javascript en el navegador."
+        ],
+        answer: [1, 3],
+        explanation: "El requisito general para todas las suites ofimáticas online es habilitar cookies y Javascript."
+      },
+      {
+        type: "mcm",
+        q: "Características de una aplicación off-line:",
+        options: [
+          "La velocidad de trabajo está limitada por la de la conexión del sistema.",
+          "Trabaja con datos almacenados en un dispositivo accesible localmente.",
+          "El usuario no es responsable del mantenimiento de la aplicación.",
+          "Requieren instalación previa."
+        ],
+        answer: [1, 3],
+        explanation: "Las aplicaciones offline requieren instalación previa y trabajan con datos locales."
+      },
+      {
+        type: "tf",
+        q: "Para mejorar el rendimiento de Google Docs sobre los SO Windows se utiliza Google Chrome Frame.",
+        answer: true,
+        explanation: "Google Chrome Frame mejora el rendimiento de Google Docs en sistemas Windows."
+      },
+      {
+        type: "mc",
+        q: "Las suites ofimáticas que permiten la edición simultánea de documentos son:",
+        options: [
+          "Google Docs y Zoho.",
+          "Google Docs, ThinkFree y Zoho.",
+          "ThinkFree y Zoho.",
+          "Google Docs y ThinkFree."
+        ],
+        answer: [0],
+        explanation: "Google Docs y Zoho permiten la edición simultánea de documentos."
+      },
+      {
+        type: "mcm",
+        q: "Web 2.0 ayuda a las empresas a:",
+        options: [
+          "Aumentar el prestigio y la cantidad de visitas del sitio.",
+          "Trabajar de forma colaborativa.",
+          "Conocer a los clientes.",
+          "Asegurar los datos."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Web 2.0 ayuda a aumentar el prestigio, trabajar colaborativamente y conocer clientes."
+      },
+      {
+        type: "mc",
+        q: "Las suites ofimáticas que permiten enviar documentos por e-mail son:",
+        options: [
+          "Google Docs y ThinkFree.",
+          "ThinkFree y Zoho.",
+          "Google Docs, ThinkFree y Zoho.",
+          "Google Docs y Zoho."
+        ],
+        answer: [2],
+        explanation: "Las tres suites (Google Docs, ThinkFree y Zoho) permiten enviar documentos por email."
+      },
+      {
+        type: "mcm",
+        q: "Los navegadores adecuados para trabajar con Google Docs sobre el sistema operativo Linux son:",
+        options: [
+          "Safari.",
+          "Mozilla Firefox.",
+          "Google Chrome.",
+          "Internet Explorer."
+        ],
+        answer: [1, 2],
+        explanation: "En Linux, los navegadores compatibles con Google Docs son Mozilla Firefox y Google Chrome."
+      },
+      {
+        type: "tf",
+        q: "La aplicación que permite realizar la sincronización de ThinkFree Office con el trabajo en el equipo local es ThinkOffice Power Tool.",
+        answer: false,
+        explanation: "La herramienta de sincronización de ThinkFree se llama ThinkFree Sync, no ThinkOffice Power Tool."
+      },
+      {
+        type: "mcm",
+        q: "Al compartir documentos en Google Docs las opciones que podemos escoger son:",
+        options: [
+          "Público en la web.",
+          "Cualquier usuario que reciba el enlace.",
+          "Privado.",
+          "Solo usuarios de Google docs."
+        ],
+        answer: [0, 1, 2],
+        explanation: "En Google Docs se puede compartir públicamente, con enlace o de forma privada."
+      }
+    ]
+  },
+  {
+    code: "IAW05",
+    name: "PHP: Fundamentos de Programación",
+    questions: [
+      {
+        type: "mc",
+        q: "Las variables en PHP:",
+        options: [
+          "Siempre han de ser definidas por el programador.",
+          "Se referencian poniendo el símbolo $ antes de su identificador.",
+          "Pueden denominarse por una cadena de caracteres que comience por un número.",
+          "Sólo pueden contener valores escalares."
+        ],
+        answer: [1],
+        explanation: "En PHP las variables se referencian con el símbolo $ antes del identificador (ej: $variable)."
+      },
+      {
+        type: "tf",
+        q: "Una sentencia switch-case puede escribirse sin necesidad de utilizar ninguna sentencia de salto.",
+        answer: false,
+        explanation: "En switch-case se necesitan sentencias de salto (break) para evitar que se ejecuten casos sucesivos."
+      },
+      {
+        type: "mcm",
+        q: "¿Cuáles de las siguientes cadenas de caracteres indican el final de comentarios?",
+        options: [
+          "%>",
+          "*/",
+          "//"
+        ],
+        answer: [1],
+        explanation: "El marcador */ indica el final de un comentario de bloque en PHP (iniciado con /*). El // es para comentario de línea (no tiene marcador de fin específico)."
+      },
+      {
+        type: "tf",
+        q: "PHP es un lenguaje de script de servidor que permite crear y guardar ficheros en formato XML.",
+        answer: true,
+        explanation: "PHP puede crear y manipular ficheros XML al ser un lenguaje de servidor con soporte XML."
+      },
+      {
+        type: "tf",
+        q: "El soporte para sesiones está activado en PHP por defecto.",
+        answer: true,
+        explanation: "PHP tiene el soporte de sesiones activado por defecto en su configuración estándar."
+      },
+      {
+        type: "match",
+        q: "Asocia cada tipo de operador con la definición que le corresponde:",
+        pairs: [
+          { left: "Lógicos.", right: "Sólo pueden devolver dos valores como resultado de la operación." },
+          { left: "De bit.", right: "Permiten la manipulación de bits guardados con un entero." },
+          { left: "Asignación.", right: "Permiten almacenar un dato dentro de una variable." },
+          { left: "Binarios.", right: "Actúan sobre dos operadores para obtener un resultado." }
+        ]
+      },
+      {
+        type: "mc",
+        q: "Las constantes en PHP:",
+        options: [
+          "Pueden denominarse por una cadena de caracteres que comience por un número.",
+          "No pueden usarse en ciertas partes del código.",
+          "No pueden ser definidas por el programador.",
+          "Se definen mediante la sentencia define."
+        ],
+        answer: [3],
+        explanation: "Las constantes en PHP se definen con la función define(nombre, valor)."
+      },
+      {
+        type: "mc",
+        q: "Para que sea capturada una excepción es necesario que:",
+        options: [
+          "Se haya definido la acción en el fichero php.ini.",
+          "Sea lanzada para que pueda ser recogida.",
+          "Que se haya definido un mensaje para el usuario.",
+          "La excepción sea del mismo tipo que la lanzada por throw."
+        ],
+        answer: [3],
+        explanation: "La excepción capturada por catch debe ser del mismo tipo que la lanzada por throw."
+      },
+      {
+        type: "mc",
+        q: "La importancia del atributo method es que:",
+        options: [
+          "Impide que los datos introducidos sean leídos.",
+          "Especifica el método por el que se envían los datos.",
+          "Se puede no usar si ha sido definido en el fichero php.ini.",
+          "Determina de que forma se almacenan los datos."
+        ],
+        answer: [1],
+        explanation: "El atributo method especifica cómo se envían los datos del formulario (GET o POST)."
+      },
+      {
+        type: "fill",
+        q: "Las funciones ________ se encargan de la finalización del script PHP en ejecución, permitiendo incluir un mensaje para el usuario.",
+        answer: ["exit() y die()", "die() y exit()", "exit()","die()", "exit, die", "die, exit"],
+        explanation: "Las funciones exit() y die() finalizan la ejecución del script PHP y pueden mostrar un mensaje."
+      },
+      {
+        type: "mcm",
+        q: "Para indicar la finalización de una sentencia de código se usa:",
+        options: [
+          "El punto, \".\".",
+          "La coma, \",\".",
+          "El símbolo de cierre de bloque de PHP, \"?>\".",
+          "El punto y coma, \";\"."
+        ],
+        answer: [2, 3],
+        explanation: "Una sentencia PHP se puede finalizar con punto y coma (;) o con el cierre de bloque PHP (?>)."
+      },
+      {
+        type: "match",
+        q: "Relaciona cada palabra reservada con su utilidad:",
+        pairs: [
+          { left: "function", right: "Permite definir una función." },
+          { left: "NULL", right: "Valor que devuelve una función cuando se omite la sentencia return." },
+          { left: "return", right: "Permite determinar el dato que devuelve la ejecución de una función." }
+        ]
+      },
+      {
+        type: "match",
+        q: "Identifica cada atributo HTML de formulario con su uso:",
+        pairs: [
+          { left: "action", right: "Nombre del fichero con las órdenes para la gestión de datos." },
+          { left: "method", right: "Especifica como se transmiten los datos recogidos." },
+          { left: "name", right: "Nombre que identifica al formulario." }
+        ]
+      },
+      {
+        type: "mcm",
+        q: "Con las sesiones podemos:",
+        options: [
+          "Configurar las opciones de PHP.",
+          "Pasar datos entre los ficheros del sitio web.",
+          "Guardar datos sobre el visitante del sitio web.",
+          "Implementar el protocolo SSL."
+        ],
+        answer: [1, 2],
+        explanation: "Las sesiones permiten guardar datos del visitante y pasar datos entre ficheros del sitio."
+      },
+      {
+        type: "match",
+        q: "Relaciona cada tipo de variable con el ámbito que tiene asociado:",
+        pairs: [
+          { left: "Superglobal", right: "Puede usarse desde cualquier fichero." },
+          { left: "Global", right: "Es accesible desde cualquier punto del fichero en el que está definida." },
+          { left: "Local", right: "Sólo se ve dentro de la función en la que está definida." }
+        ]
+      },
+      {
+        type: "mcm",
+        q: "¿Cuáles de las siguientes cadenas de caracteres indican el comienzo de comentarios?",
+        options: [
+          "%>",
+          "/*",
+          "//"
+        ],
+        answer: [1, 2],
+        explanation: "Los comentarios en PHP comienzan con // (línea) o /* (bloque)."
+      },
+      {
+        type: "tf",
+        q: "Una constante es un espacio de memoria que se almacena con un valor y se utiliza posteriormente.",
+        answer: false,
+        explanation: "Esa definición describe una variable, no una constante. La constante no varía durante la ejecución."
+      },
+      {
+        type: "mc",
+        q: "¿Cuál de los siguientes lenguajes no se ejecuta en varias plataformas?",
+        options: [
+          "Perl.",
+          "ASP.Net.",
+          "PHP.",
+          "Python."
+        ],
+        answer: [1],
+        explanation: "ASP.Net está principalmente ligado a la plataforma Windows/.NET, a diferencia de los demás."
+      },
+      {
+        type: "fill",
+        q: "El fichero ________ se encarga de la configuración del intérprete de PHP.",
+        answer: "php.ini",
+        explanation: "El fichero php.ini es el archivo de configuración principal del intérprete PHP."
+      },
+      {
+        type: "tf",
+        q: "El código comentado no es leído por el intérprete de PHP.",
+        answer: true,
+        explanation: "Los comentarios son ignorados por el intérprete de PHP durante la ejecución."
+      }
+    ]
+  },
+  {
+    code: "IAW06",
+    name: "PHP y MySQL: Acceso a Bases de Datos",
+    questions: [
+      {
+        type: "fill",
+        q: "Siempre que se realizan ________ sobre la situación del servidor y su contenido es necesario documentar dichos cambios.",
+        answer: "modificaciones",
+        explanation: "Toda modificación sobre el servidor debe documentarse adecuadamente."
+      },
+      {
+        type: "mcm",
+        q: "Para sacar el resultado obtenido de una consulta, resulta imprescindible:",
+        options: [
+          "Almacenar el resultado de mysqli_query en una variable.",
+          "Necesito al menos realizar un bucle, WHILE o FOR.",
+          "Usar el procedimiento mysqli_fetch_row o mysqli_fetch_array.",
+          "Saber el número de filas que recupero."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Se debe guardar el resultado en una variable, iterar con un bucle y usar mysqli_fetch_row o mysqli_fetch_array."
+      },
+      {
+        type: "mc",
+        q: "Los permisos que debe tener el usuario con que se accede a la BD:",
+        options: [
+          "Los más restringidos, pero siempre habilitándole GRANT y REVOKE.",
+          "Los necesarios para poder ejecutar las sentencias que necesita el script sin problemas.",
+          "Todos, para la mayor comodidad de uso de la aplicación.",
+          "Ninguno, porque opera PHP y no el usuario que se loguea."
+        ],
+        answer: [1],
+        explanation: "Principio de mínimo privilegio: solo los permisos necesarios para las sentencias requeridas."
+      },
+      {
+        type: "match",
+        q: "Relaciona las funciones MySQLi con su acción:",
+        pairs: [
+          { left: "Obtiene una fila de resultados enumerados.", right: "mysqli_fetch_row" },
+          { left: "Libera la memoria de un resultado.", right: "mysqli_free_result" },
+          { left: "Obtiene una fila de resultados según un parámetro.", right: "mysqli_fetch_array" },
+          { left: "Libera la conexión.", right: "mysqli_close" },
+          { left: "Ejecuta una consulta a la base de datos.", right: "mysqli_query" },
+          { left: "Selecciona la base de datos solicitada.", right: "mysqli_select_db" },
+          { left: "Establece la conexión con el servidor.", right: "mysqli_connect" }
+        ]
+      },
+      {
+        type: "tf",
+        q: "La manera de gestionar los errores producidos al manejar la BD es a través de las funciones propias de PHP.",
+        answer: true,
+        explanation: "PHP proporciona funciones específicas para gestionar errores de la base de datos."
+      },
+      {
+        type: "tf",
+        q: "Como resulta necesario realizar la conexión en cada carga de la página, podemos tener un conjunto de usuarios de la BD con distintos permisos para utilizar en cada momento el más adecuado.",
+        answer: true,
+        explanation: "Es posible y recomendable tener distintos usuarios DB con diferentes permisos según la operación."
+      },
+      {
+        type: "mcm",
+        q: "Marca cuáles de los siguientes atributos son opcionales para conectar con el SGBD:",
+        options: [
+          "Nombre del usuario.",
+          "Nombre de la base de datos.",
+          "Nombre o IP de la máquina a la que realizamos la conexión.",
+          "Puerto por el que nos conectamos a la base de datos."
+        ],
+        answer: [1, 3],
+        explanation: "El nombre de la BD y el puerto son opcionales en la conexión MySQLi; el usuario y host son obligatorios."
+      },
+      {
+        type: "tf",
+        q: "Si no liberamos la memoria tras una SELECT con mysqli_free_result recibiremos un error al realizar la siguiente SELECT.",
+        answer: true,
+        explanation: "No liberar la memoria con mysqli_free_result puede causar errores en consultas posteriores."
+      },
+      {
+        type: "tf",
+        q: "El código SQL se escribe separadamente del código PHP.",
+        answer: false,
+        explanation: "El código SQL se integra dentro del código PHP, generalmente como cadenas de texto."
+      },
+      {
+        type: "mc",
+        q: "El motor de bases de datos más adecuado para aplicaciones web y su justificación es:",
+        options: [
+          "InnoDB por soportar las reglas de integridad en la BD.",
+          "InnoDB por ser más potente.",
+          "MyISAM por ser más rápido.",
+          "MyISAM por controlar las reglas de integridad en la aplicación."
+        ],
+        answer: [2],
+        explanation: "MyISAM es más rápido para aplicaciones web, donde la velocidad de consulta es prioritaria."
+      },
+      {
+        type: "tf",
+        q: "Si no escogemos la base de datos en el momento de realizar la conexión al servidor, luego no podremos seleccionar la base de datos sobre la que trabajar.",
+        answer: false,
+        explanation: "Se puede seleccionar la base de datos después con mysqli_select_db, no es obligatorio hacerlo en la conexión."
+      },
+      {
+        type: "mcm",
+        q: "Para crear una base de datos desde una aplicación en PHP:",
+        options: [
+          "Eso es algo que no se debe hacer por razones de seguridad.",
+          "Usaremos un usuario con los permisos adecuados.",
+          "Es necesario que nos hayamos conectado al servidor.",
+          "No podemos conectarnos al servidor si no existe la BD."
+        ],
+        answer: [1, 2],
+        explanation: "Para crear una BD desde PHP se necesita estar conectado al servidor y tener los permisos adecuados."
+      },
+      {
+        type: "tf",
+        q: "El punto y coma que se pone al final de la sentencia PHP, es el que se debe poner siempre al final de una sentencia SQL.",
+        answer: false,
+        explanation: "El punto y coma al final de la sentencia SQL no es necesario cuando se usa dentro de PHP; es el de PHP el obligatorio."
+      },
+      {
+        type: "tf",
+        q: "Usar los procedimientos de MySQLi es igual que utilizar las clases del objeto mysqli.",
+        answer: true,
+        explanation: "MySQLi ofrece dos interfaces equivalentes: procedural y orientado a objetos."
+      },
+      {
+        type: "match",
+        q: "Relaciona las funciones de error MySQLi con su acción:",
+        pairs: [
+          { left: "Devuelve el código de error de la última llamada de conexión.", right: "mysqli_connect_errno" },
+          { left: "Devuelve el código de error para la última función invocada.", right: "mysqli_errno" },
+          { left: "Devuelve el código SQLSTATE de la última operación realizada.", right: "mysqli_sqlstate" },
+          { left: "Devuelve el mensaje de error de la última llamada de conexión.", right: "mysqli_connect_error" },
+          { left: "Devuelve una cadena con el último mensaje de error.", right: "mysqli_error" }
+        ]
+      },
+      {
+        type: "mc",
+        q: "Al ejecutar una consulta ¿da igual escribir la sentencia SQL dentro de la función mysqli_query que en una variable de apoyo?",
+        options: [
+          "Si, mientras no metamos espacios intermedios innecesarios.",
+          "No, ya que se pueden producir funcionamientos anómalos.",
+          "No, porque gastamos más espacio de disco que necesitamos para la BD.",
+          "Si, pero puede resultar más cómodo emplear la variable."
+        ],
+        answer: [3],
+        explanation: "El resultado es el mismo, pero usar una variable de apoyo suele ser más cómodo y legible."
+      },
+      {
+        type: "mc",
+        q: "¿Cuál de las siguientes sentencias es correcta?",
+        options: [
+          "mysqli_query($conexion, $sql)",
+          "$resultado=mysqli_query($conexion)",
+          "$resultado=mysqli_query($sql)",
+          "$resultado=mysqli_query($conexion, $usuario, $sql)"
+        ],
+        answer: [0],
+        explanation: "La sintaxis correcta es mysqli_query($conexion, $sql) con conexión y consulta como parámetros."
+      },
+      {
+        type: "match",
+        q: "Relaciona los parámetros de conexión MySQLi con su significado:",
+        pairs: [
+          { left: "Nombre del usuario.", right: "user" },
+          { left: "Contraseña del usuario.", right: "passwd" },
+          { left: "Nombre de la base de datos.", right: "dbname" },
+          { left: "Nombre o IP de la máquina a la que realizamos la conexión.", right: "host" }
+        ]
+      },
+      {
+        type: "mc",
+        q: "Las razones de usar la extensión mysqli en vez de mysql es que:",
+        options: [
+          "Presenta una interfaz gráfica mejorada.",
+          "Es indistinto usar una que otra.",
+          "Hace accesos más rápidos con los nuevos sistemas operativos.",
+          "Proporciona nuevas funcionalidades."
+        ],
+        answer: [3],
+        explanation: "mysqli proporciona nuevas funcionalidades como prepared statements y soporte para transacciones."
+      },
+      {
+        type: "tf",
+        q: "Las funciones mysqli_num_rows y mysqli_affected_rows dan el mismo resultado cuando se usan con inserciones.",
+        answer: false,
+        explanation: "mysqli_num_rows se usa con SELECT; mysqli_affected_rows con INSERT/UPDATE/DELETE. No son equivalentes."
+      }
+    ]
+  },
+  {
+    code: "IAW07",
+    name: "Modificación y Mantenimiento del CMS",
+    questions: [
+      {
+        type: "tf",
+        q: "Con el fichero CSS podemos aplicar estilo a cada elemento HTML de una página de forma independiente.",
+        answer: true,
+        explanation: "CSS permite aplicar estilos específicos a cualquier elemento HTML de forma independiente."
+      },
+      {
+        type: "tf",
+        q: "El back-end y el front-end comparten una misma estructura de directorios con documentos comunes para el mejor funcionamiento del gestor.",
+        answer: false,
+        explanation: "Back-end y front-end tienen estructuras de directorios separadas e independientes."
+      },
+      {
+        type: "mc",
+        q: "Para poder determinar los errores:",
+        options: [
+          "Nos aparece la línea sombreada en el navegador.",
+          "Nos aparecerá la pantalla en blanco.",
+          "Pondremos una @ delante de los nombre de función para obtener los errores.",
+          "Activaremos la opción E_ALL para obtener mensajes aclaratorios."
+        ],
+        answer: [3],
+        explanation: "La directiva E_ALL de PHP muestra todos los mensajes de error y advertencia para depurar."
+      },
+      {
+        type: "mcm",
+        q: "En la zona de administración del gestor de contenidos se puede:",
+        options: [
+          "Incorporar nuevos módulos.",
+          "Gestionar que contenidos se ven o cuáles no.",
+          "Cambiar el aspecto visual del CMS.",
+          "Realizar la gestión de usuarios."
+        ],
+        answer: [0, 1, 2, 3],
+        explanation: "Desde el área de administración se puede hacer todo: módulos, contenidos, aspecto y usuarios."
+      },
+      {
+        type: "match",
+        q: "Relaciona el término con su definición en el contexto de un CMS:",
+        pairs: [
+          { left: "Reutilización de elementos.", right: "Se pueden aprovechar documentos y objetos guardados, aunque no estén publicados." },
+          { left: "Escalabilidad del sistema.", right: "Permite administrar e incorporar nuevos módulos y funcionalidades." },
+          { left: "Consistencia de la web.", right: "Cada página tiene una organización de los elementos semejante a las demás." },
+          { left: "Administración de usuarios.", right: "Permite organizar los usuarios y otorgarles roles y permisos." }
+        ]
+      },
+      {
+        type: "mc",
+        q: "En los ficheros CSS al realizar cambios:",
+        options: [
+          "Con modificar el valor basta.",
+          "Cambiaremos el nombre del atributo.",
+          "Dejaremos una reseña del cambio.",
+          "Lo señalamos también en el fichero index.php."
+        ],
+        answer: [2],
+        explanation: "Siempre se debe dejar una reseña (comentario) de los cambios realizados en ficheros CSS."
+      },
+      {
+        type: "mcm",
+        q: "Tras la modificación debemos:",
+        options: [
+          "Crear una lista de comprobación.",
+          "Probar el perfecto funcionamiento de los elementos de navegación de la página modificada.",
+          "Ser exhaustivos en las pruebas.",
+          "Subir el fichero al servidor de producción nada más teclear la modificación."
+        ],
+        answer: [0, 1, 2],
+        explanation: "Tras modificar se debe crear una lista de comprobación, probar la navegación y ser exhaustivos en las pruebas."
+      },
+      {
+        type: "mcm",
+        q: "Las razones más habituales para realizar la modificación de un CMS son:",
+        options: [
+          "Cambiar el aspecto visual del CMS.",
+          "Incorporar, mejorar o adaptar nuevas funcionalidades.",
+          "Gastar un dinero ya presupuestado.",
+          "Dar una imagen de marca única."
+        ],
+        answer: [0, 1, 3],
+        explanation: "Se modifica un CMS para cambiar el aspecto, incorporar funcionalidades o dar imagen de marca."
+      },
+      {
+        type: "mc",
+        q: "Lo que podemos encontrar al editar el fichero index.php es que:",
+        options: [
+          "Vemos en forma de índice los contenidos publicados.",
+          "Está fraccionado en secciones que se incorporan con require o include.",
+          "Posee todas las líneas de código del sitio.",
+          "No emplea funciones, como los módulos."
+        ],
+        answer: [1],
+        explanation: "El fichero index.php está dividido en secciones que se incorporan mediante require o include."
+      },
+      {
+        type: "mc",
+        q: "En el momento de modificar la plantilla del tema de nuestro gestor de contenidos debemos fijarnos en que:",
+        options: [
+          "La plantilla sea válida para la versión del gestor.",
+          "No nos falte ningún fichero HTML en la raíz del gestor.",
+          "La gama de colores sea adecuada y sin estridencias.",
+          "Realice la operación una persona con los conocimientos técnicos necesarios."
+        ],
+        answer: [0],
+        explanation: "Lo más importante es verificar que la plantilla sea compatible con la versión del CMS."
+      },
+      {
+        type: "tf",
+        q: "El gestor de contenidos encapsula las cuestiones técnicas para separar los datos y el aspecto visual del código de las aplicaciones.",
+        answer: true,
+        explanation: "Un CMS separa los datos, la presentación y la lógica de la aplicación mediante encapsulación."
+      },
+      {
+        type: "tf",
+        q: "Aunque se trate de una modificación sencilla, no es recomendable prescindir de la lista de comprobación.",
+        answer: true,
+        explanation: "La lista de comprobación es siempre recomendable, independientemente de la complejidad de la modificación."
+      },
+      {
+        type: "mc",
+        q: "La parte accesible o pública del gestor se denomina:",
+        options: [
+          "Twilight-zone.",
+          "Front-end.",
+          "Back-end.",
+          "Public-end."
+        ],
+        answer: [1],
+        explanation: "El front-end es la parte pública y accesible del CMS para los visitantes."
+      },
+      {
+        type: "mcm",
+        q: "Por realizar una modificación deberemos dejar constancia de:",
+        options: [
+          "Problemas que se han producido durante la misma y como se resolvieron.",
+          "Cambios que han sido necesarios realizar derivados de la modificación principal.",
+          "Los efectos esperados consecuencia de la modificación.",
+          "Las razones que han llevado a la modificación."
+        ],
+        answer: [0, 1, 2, 3],
+        explanation: "Se debe documentar todo: razones, efectos esperados, problemas surgidos y cambios derivados."
+      },
+      {
+        type: "tf",
+        q: "Para editar el fichero que vamos a modificar utilizaremos un programa procesador de textos.",
+        answer: false,
+        explanation: "Se debe usar un editor de código o IDE, no un procesador de textos (como Word)."
+      },
+      {
+        type: "fill",
+        q: "Otro aspecto importante es saber si la distribución de los ________ para los bloques extra va a cambiar o mantenerse.",
+        answer: "espacios",
+        explanation: "Es importante conocer si la distribución de espacios para bloques extra cambiará."
+      },
+      {
+        type: "tf",
+        q: "Al corregir los errores de codificación producidos en una página web no tenemos mayor problema porque nos aparecen claramente indicados en el navegador.",
+        answer: false,
+        explanation: "Los errores no siempre son claros en el navegador; se necesitan herramientas de depuración adicionales."
+      },
+      {
+        type: "mc",
+        q: "Es más habitual encontrar la ruta relativa porque:",
+        options: [
+          "Hay que escribir menos.",
+          "No deja cambiar los ficheros de sitio.",
+          "Es la tendencia en programación del paradigma actual.",
+          "Funcionará siempre que se mantenga la distribución de los ficheros entre sí."
+        ],
+        answer: [3],
+        explanation: "La ruta relativa funciona correctamente mientras se mantenga la estructura de directorios relativa."
+      },
+      {
+        type: "mc",
+        q: "El primer paso a realizar a la hora de incorporar y adaptar funcionalidades en un CMS es:",
+        options: [
+          "Determinar el fichero que debemos modificar.",
+          "Teclear la URL del sitio en el navegador.",
+          "Ir al árbol de directorios del sitio y visitar el index.php.",
+          "Escoger el IDE que más nos interesa emplear."
+        ],
+        answer: [0],
+        explanation: "El primer paso siempre es identificar y determinar qué fichero debemos modificar."
+      },
+      {
+        type: "fill",
+        q: "Visualizando donde aparecen las marcas que dejamos nos permite ________ el fragmento de código que queremos encontrar.",
+        answer: "acotar",
+        explanation: "Las marcas en el código nos permiten acotar y localizar el fragmento que queremos modificar."
+      }
+    ]
+  }
+];
+
+// ==================== STATE ====================
+let selectedModules = [];
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let results = [];
+let answered = false;
+let inReviewMode = false;
+let reviewRound = 0;
+let lastIncorrectQuestions = [];
+
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[()¿?¡!.,;:"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getAcceptedAnswers(q) {
+  return Array.isArray(q.answer) ? q.answer : [q.answer];
+}
+
+function formatAnswerText(q) {
+  if (q.type === 'fill') {
+    return getAcceptedAnswers(q).join(' / ');
+  }
+  return '';
+}
+
+// ==================== INIT ====================
+function init() {
+  const grid = document.getElementById('moduleGrid');
+  grid.innerHTML = '';
+  MODULES.forEach((mod, i) => {
+    const card = document.createElement('div');
+    card.className = 'module-card';
+    card.id = 'mod-' + i;
+    card.onclick = () => toggleModule(i);
+    card.innerHTML = `
+      <div class="mod-code">${mod.code}</div>
+      <div class="mod-name">${mod.name}</div>
+      <div class="mod-count">${mod.questions.length} preguntas</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleModule(i) {
+  const idx = selectedModules.indexOf(i);
+  if (idx === -1) selectedModules.push(i);
+  else selectedModules.splice(idx, 1);
+  document.getElementById('mod-' + i).classList.toggle('selected', selectedModules.includes(i));
+  document.getElementById('btnStart').disabled = selectedModules.length === 0;
+}
+
+function selectAll() {
+  selectedModules = MODULES.map((_, i) => i);
+  MODULES.forEach((_, i) => document.getElementById('mod-' + i).classList.add('selected'));
+  document.getElementById('btnStart').disabled = false;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ==================== QUIZ ====================
+function startQuiz(customQuestions = null, reviewMode = false) {
+  questions = [];
+  if (customQuestions && customQuestions.length) {
+    questions = customQuestions.map(q => ({ ...q }));
+  } else {
+    selectedModules.forEach(mi => {
+      MODULES[mi].questions.forEach(q => {
+        questions.push({ ...q, modCode: MODULES[mi].code });
+      });
+    });
+    reviewRound = 0;
+  }
+
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [questions[i], questions[j]] = [questions[j], questions[i]];
+  }
+
+  inReviewMode = reviewMode;
+  if (reviewMode) reviewRound++;
+
+  currentIndex = 0;
+  score = 0;
+  results = [];
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function startIncorrectReview() {
+  if (!lastIncorrectQuestions.length) return;
+  startQuiz(lastIncorrectQuestions, true);
+}
+
+function renderQuestion() {
+  answered = false;
+  document.getElementById('btnCheck').style.display = 'inline-block';
+  document.getElementById('btnNext').style.display = 'none';
+
+  const q = questions[currentIndex];
+  document.getElementById('qModTag').textContent = q.modCode;
+  document.getElementById('qCounter').textContent = `Pregunta ${currentIndex + 1} / ${questions.length}`;
+  document.getElementById('liveScore').textContent = score;
+  document.getElementById('progressBar').style.width = `${(currentIndex / questions.length) * 100}%`;
+
+  const area = document.getElementById('questionArea');
+  area.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.className = 'question-card';
+
+  let typeBadge = '';
+  if (q.type === 'tf') typeBadge = 'Verdadero / Falso';
+  else if (q.type === 'mc') typeBadge = 'Opción única';
+  else if (q.type === 'mcm') typeBadge = 'Múltiple respuesta';
+  else if (q.type === 'fill') typeBadge = 'Completar';
+  else if (q.type === 'match') typeBadge = 'Emparejar';
+  else if (q.type === 'order') typeBadge = 'Ordenar';
+
+  card.innerHTML = `<div class="question-type-badge">${typeBadge}</div><div class="question-text">${q.q}</div>`;
+
+  let inputHTML = '';
+
+  if (q.type === 'tf') {
+    inputHTML = `<ul class="options-list" id="optionsList">
+      <li class="option-item" data-val="true" onclick="toggleOption(this, false)"><span class="option-letter">A</span><span class="option-text">Verdadero</span></li>
+      <li class="option-item" data-val="false" onclick="toggleOption(this, false)"><span class="option-letter">B</span><span class="option-text">Falso</span></li>
+    </ul>`;
+  } else if (q.type === 'mc') {
+    const letters = ['A','B','C','D','E'];
+    inputHTML = '<ul class="options-list" id="optionsList">' +
+      q.options.map((opt, i) => `<li class="option-item" data-val="${i}" onclick="toggleOption(this, false)"><span class="option-letter">${letters[i]}</span><span class="option-text">${opt}</span></li>`).join('') +
+      '</ul>';
+  } else if (q.type === 'mcm') {
+    const letters = ['A','B','C','D','E'];
+    inputHTML = '<ul class="options-list" id="optionsList">' +
+      q.options.map((opt, i) => `<li class="option-item" data-val="${i}" onclick="toggleOption(this, true)"><span class="option-letter">${letters[i]}</span><span class="option-text">${opt}</span></li>`).join('') +
+      '</ul>';
+  } else if (q.type === 'fill') {
+    inputHTML = `<div class="fill-container"><input class="fill-input" id="fillInput" type="text" placeholder="Escribe tu respuesta..." autocomplete="off" /></div>`;
+  } else if (q.type === 'match') {
+    const rightOptions = q.pairs.map(p => p.right);
+    const shuffled = [...rightOptions].sort(() => Math.random() - 0.5);
+    inputHTML = '<div class="match-grid">' + q.pairs.map((pair, i) => {
+      const opts = shuffled.map(o => `<option value="${o}">${o}</option>`).join('');
+      return `<div class="match-row">
+        <div class="match-left">${pair.left}</div>
+        <span class="match-arrow">→</span>
+        <select class="match-select" id="match-${i}"><option value="">-- Seleccionar --</option>${opts}</select>
+      </div>`;
+    }).join('') + '</div>';
+  } else if (q.type === 'order') {
+    const shuffled = [...q.items].sort(() => Math.random() - 0.5);
+    inputHTML = '<div class="order-list">' + shuffled.map(item => `
+      <div class="order-item">
+        <div class="order-text">${item.text}</div>
+        <span style="margin-left:auto; color:var(--text-dimmer); font-size:0.75rem; font-family:JetBrains Mono,monospace;">Paso</span>
+        <select class="match-select" id="order-${item.text.replace(/\s/g,'_').slice(0,20)}" style="width:80px; margin-left:8px;">
+          ${[1,2,3,4,5].slice(0, q.items.length).map(n => `<option value="${n}">${n}</option>`).join('')}
+        </select>
+      </div>`).join('') + '</div>';
+  }
+
+  const feedbackDiv = `<div class="feedback-box" id="feedbackBox"><div class="feedback-label" id="feedbackLabel"></div><div id="feedbackText"></div><div class="feedback-answer" id="feedbackAnswer"></div></div>`;
+  card.innerHTML += inputHTML + feedbackDiv;
+  area.appendChild(card);
+}
+
+function toggleOption(el, multi) {
+  if (answered) return;
+  if (!multi) {
+    document.querySelectorAll('#optionsList .option-item').forEach(i => i.classList.remove('selected'));
+    el.classList.add('selected');
+  } else {
+    el.classList.toggle('selected');
+  }
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const q = questions[currentIndex];
+  let correct = false;
+  let partial = false;
+  let answerText = '';
+
+  if (q.type === 'tf') {
+    const sel = document.querySelector('#optionsList .option-item.selected');
+    if (!sel) return;
+    const userVal = sel.dataset.val === 'true';
+    correct = userVal === q.answer;
+    sel.classList.remove('selected');
+    sel.classList.add(correct ? 'correct' : 'wrong');
+    document.querySelectorAll('#optionsList .option-item').forEach(item => {
+      item.classList.add('disabled');
+      if ((item.dataset.val === 'true') === q.answer) item.classList.add('correct');
+    });
+    answerText = q.answer ? 'Verdadero' : 'Falso';
+  } else if (q.type === 'mc') {
+    const sel = document.querySelector('#optionsList .option-item.selected');
+    if (!sel) return;
+    const userVal = parseInt(sel.dataset.val);
+    correct = q.answer.includes(userVal);
+    document.querySelectorAll('#optionsList .option-item').forEach(item => {
+      item.classList.add('disabled');
+      const v = parseInt(item.dataset.val);
+      if (q.answer.includes(v)) item.classList.add('correct');
+      else if (item.classList.contains('selected')) item.classList.add('wrong');
+      item.classList.remove('selected');
+    });
+    answerText = q.answer.map(a => q.options[a]).join(', ');
+  } else if (q.type === 'mcm') {
+    const sels = [...document.querySelectorAll('#optionsList .option-item.selected')].map(i => parseInt(i.dataset.val));
+    if (sels.length === 0) return;
+    const correctSet = new Set(q.answer);
+    const selSet = new Set(sels);
+    const allCorrect = q.answer.every(a => selSet.has(a)) && sels.every(s => correctSet.has(s));
+    const someCorrect = q.answer.some(a => selSet.has(a));
+    correct = allCorrect;
+    partial = !allCorrect && someCorrect;
+    document.querySelectorAll('#optionsList .option-item').forEach(item => {
+      item.classList.add('disabled');
+      const v = parseInt(item.dataset.val);
+      if (q.answer.includes(v)) item.classList.add('correct');
+      else if (item.classList.contains('selected')) item.classList.add('wrong');
+      item.classList.remove('selected');
+    });
+    answerText = q.answer.map(a => q.options[a]).join(', ');
+  } else if (q.type === 'fill') {
+    const input = document.getElementById('fillInput');
+    if (!input.value.trim()) return;
+    const userAnswer = normalizeText(input.value);
+    const acceptedAnswers = getAcceptedAnswers(q).map(normalizeText);
+    correct = acceptedAnswers.includes(userAnswer);
+    input.classList.add(correct ? 'correct' : 'wrong');
+    input.disabled = true;
+    answerText = formatAnswerText(q);
+  } else if (q.type === 'match') {
+    let correctCount = 0;
+    q.pairs.forEach((pair, i) => {
+      const sel = document.getElementById('match-' + i);
+      if (!sel) return;
+      const isCorrect = sel.value === pair.right;
+      if (isCorrect) correctCount++;
+      sel.classList.add(isCorrect ? 'correct' : 'wrong');
+      sel.disabled = true;
+    });
+    correct = correctCount === q.pairs.length;
+    partial = !correct && correctCount > 0;
+    answerText = q.pairs.map(p => `${p.left} → ${p.right}`).join(' | ');
+  } else if (q.type === 'order') {
+    let correctCount = 0;
+    q.items.forEach(item => {
+      const id = 'order-' + item.text.replace(/\s/g,'_').slice(0,20);
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const isCorrect = parseInt(sel.value) === item.order;
+      if (isCorrect) correctCount++;
+      sel.classList.add(isCorrect ? 'correct' : 'wrong');
+      sel.disabled = true;
+    });
+    correct = correctCount === q.items.length;
+    partial = !correct && correctCount > 0;
+    answerText = q.items.sort((a,b) => a.order - b.order).map(i => `${i.order}. ${i.text}`).join(' → ');
+  }
+
+  answered = true;
+
+  // Score
+  if (correct) score++;
+
+  // Feedback
+  const fb = document.getElementById('feedbackBox');
+  const lbl = document.getElementById('feedbackLabel');
+  const txt = document.getElementById('feedbackText');
+  const ans = document.getElementById('feedbackAnswer');
+
+  if (correct) {
+    fb.className = 'feedback-box show correct-fb';
+    lbl.textContent = '✓ Correcto';
+    txt.textContent = q.explanation || '';
+  } else if (partial) {
+    fb.className = 'feedback-box show partial-fb';
+    lbl.textContent = '◑ Parcialmente correcto';
+    txt.textContent = q.explanation || '';
+    ans.textContent = '✓ Respuesta completa: ' + answerText;
+  } else {
+    fb.className = 'feedback-box show wrong-fb';
+    lbl.textContent = '✗ Incorrecto';
+    txt.textContent = q.explanation || '';
+    ans.textContent = '✓ Respuesta correcta: ' + answerText;
+  }
+
+  results.push({ q, correct, partial, answerText });
+
+  document.getElementById('liveScore').textContent = score;
+  document.getElementById('btnCheck').style.display = 'none';
+  document.getElementById('btnNext').style.display = 'inline-block';
+}
+
+function skipQuestion() {
+  if (answered) { nextQuestion(); return; }
+  results.push({ q: questions[currentIndex], correct: false, partial: false, answerText: '', skipped: true });
+  currentIndex++;
+  if (currentIndex >= questions.length) showResults();
+  else renderQuestion();
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= questions.length) showResults();
+  else renderQuestion();
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  showScreen('screen-results');
+  const total = results.length;
+  const correct = results.filter(r => r.correct).length;
+  const partial = results.filter(r => r.partial).length;
+  const wrong = results.filter(r => !r.correct && !r.partial).length;
+  const pct = total > 0 ? Math.round(((correct + partial * 0.5) / total) * 100) : 0;
+
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('rCorrect').textContent = correct;
+  document.getElementById('rPartial').textContent = partial;
+  document.getElementById('rWrong').textContent = wrong;
+  document.getElementById('rTotal').textContent = total;
+
+  const resultsLabel = document.getElementById('resultsLabel');
+  const resultsSubLabel = document.getElementById('resultsSubLabel');
+  const reviewDiv = document.getElementById('incorrectReview');
+  const retryWrongBtn = document.getElementById('btnRetryWrong');
+
+  const incorrects = results.filter(r => !r.correct);
+  lastIncorrectQuestions = incorrects.map(r => ({ ...r.q }));
+
+  resultsLabel.textContent = inReviewMode ? 'Resultado del repaso' : 'Resultado final';
+  resultsSubLabel.textContent = inReviewMode
+    ? `Ronda de repaso ${reviewRound}. Se repiten solo las preguntas no acertadas.`
+    : 'Al terminar puedes seguir solo con las preguntas falladas hasta dejarlas a cero.';
+
+  if (incorrects.length > 0) {
+    retryWrongBtn.style.display = 'inline-block';
+    retryWrongBtn.textContent = inReviewMode ? 'Seguir con falladas' : 'Repasar falladas';
+  } else {
+    retryWrongBtn.style.display = 'none';
+  }
+
+  if (incorrects.length === 0) {
+    reviewDiv.innerHTML = inReviewMode
+      ? '<p class="review-title">¡Perfecto! Ya no quedan preguntas falladas.</p>'
+      : '<p class="review-title">¡Perfecto! No hay errores que revisar.</p>';
+    return;
+  }
+
+  reviewDiv.innerHTML = `<p class="review-title">${inReviewMode ? 'Siguen pendientes' : 'Preguntas a repasar'} (${incorrects.length})</p>` +
+    incorrects.map(r => `
+      <div class="review-item">
+        <div class="ri-label">${r.q.modCode} · ${r.skipped ? 'Saltada' : (r.partial ? 'Parcial' : 'Incorrecta')}</div>
+        <div class="ri-q">${r.q.q}</div>
+        ${!r.skipped ? `<div class="ri-label" style="margin-top:6px;">Respuesta correcta</div><div class="ri-a">${r.answerText}</div>` : ''}
+      </div>`).join('');
+}
+
+function retryQuiz() {
+  inReviewMode = false;
+  reviewRound = 0;
+  lastIncorrectQuestions = [];
+  startQuiz();
+}
+
+function goMenu() {
+  selectedModules = [];
+  inReviewMode = false;
+  reviewRound = 0;
+  lastIncorrectQuestions = [];
+  MODULES.forEach((_, i) => document.getElementById('mod-' + i).classList.remove('selected'));
+  document.getElementById('btnStart').disabled = true;
+  showScreen('screen-menu');
+}
+
+init();
+</script>
+</body>
+</html>
